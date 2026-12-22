@@ -68,6 +68,9 @@
   const state = {
     stock: [],
     waste: [],
+    wastePackets: [],
+    wasteCollapsed: false,
+    checkedDeck: null,
     foundations: [[], [], [], []],
     tableau: [[], [], [], [], [], [], []],
     undoStack: [],
@@ -82,8 +85,7 @@
     toastText: "",
     toastKind: "info",
     helpOpen: false,
-    drag: null,
-    lastTap: null
+    drag: null
   };
 
   let timerInterval = null;
@@ -145,6 +147,9 @@
     return {
       stock: clonePile(state.stock),
       waste: clonePile(state.waste),
+      wastePackets: state.wastePackets.slice(),
+      wasteCollapsed: state.wasteCollapsed,
+      checkedDeck: state.checkedDeck,
       foundations: state.foundations.map(clonePile),
       tableau: state.tableau.map(clonePile),
       moves: state.moves,
@@ -157,6 +162,9 @@
   function restoreSnapshot(snap) {
     state.stock = clonePile(snap.stock);
     state.waste = clonePile(snap.waste);
+    state.wastePackets = snap.wastePackets?.slice() || (state.waste.length ? [state.waste.length] : []);
+    state.wasteCollapsed = Boolean(snap.wasteCollapsed);
+    state.checkedDeck = snap.checkedDeck || null;
     state.foundations = snap.foundations.map(clonePile);
     state.tableau = snap.tableau.map(clonePile);
     state.moves = snap.moves;
@@ -275,6 +283,9 @@
     const deck = shuffleDeck(createDeck());
     state.stock = [];
     state.waste = [];
+    state.wastePackets = [];
+    state.wasteCollapsed = false;
+    state.checkedDeck = null;
     state.foundations = [[], [], [], []];
     state.tableau = [[], [], [], [], [], [], []];
     state.undoStack = [];
@@ -390,8 +401,9 @@
     return false;
   }
 
+  let stockAnimating = false;
   function handleStockClick() {
-    if (state.won) return;
+    if (state.won || stockAnimating) return;
     ensureTimerRunning();
     state.hint = null;
     state.selected = null;
@@ -407,27 +419,35 @@
         drawn.push(card);
       }
       state.undoStack.push(snap);
+      state.wastePackets.push(drawn.length);
+      state.wasteCollapsed = false;
       state.moves += 1;
       buzz(drawn.flatMap(() => [8, 122])); // one tick per card, 130ms apart like the flip
       setStatus(`Drew ${drawn.length} cards. ${cardLabel(drawn[drawn.length - 1])} is playable.`);
     } else if (state.waste.length > 0) {
-      const recycled = state.waste.slice().reverse().map((c) => {
-        const copy = cloneCard(c);
+      state.stock = state.waste.slice().reverse().map(card => {
+        const copy = cloneCard(card);
         copy.faceUp = false;
         return copy;
       });
-      state.stock = recycled;
+      state.checkedDeck = state.waste.map(card => card.id).join(",");
       state.waste = [];
+      state.wastePackets = [];
+      state.wasteCollapsed = false;
       state.undoStack.push(snap);
       state.moves += 1;
-      buzz(15);
-      setStatus("");
+      setStatus("Waste returned to the stock.");
     } else {
-      triggerInvalid("stock", "The stock and waste are empty.");
+      triggerInvalid("stock", "The stock is empty.");
       return;
     }
 
+    stockAnimating = true;
     renderAll();
+    const animations = [IDS.stock, IDS.waste].flatMap(id =>
+      document.getElementById(id)?.getAnimations({subtree:true}) || []);
+    Promise.allSettled(animations.map(animation => animation.finished))
+      .then(() => { stockAnimating = false; });
   }
 
   function executeMove(source, target) {
@@ -455,6 +475,12 @@
 
       if (source.zone === "waste") {
         state.waste.pop();
+        state.checkedDeck = null;
+        state.wastePackets[state.wastePackets.length - 1] -= 1;
+        if (state.wastePackets.at(-1) === 0) {
+          state.wastePackets.pop();
+          state.wasteCollapsed = true;
+        }
       } else if (source.zone === "foundation") {
         state.foundations[source.index].pop();
       } else if (source.zone === "tableau") {
@@ -489,6 +515,12 @@
 
       if (source.zone === "waste") {
         state.waste.pop();
+        state.checkedDeck = null;
+        state.wastePackets[state.wastePackets.length - 1] -= 1;
+        if (state.wastePackets.at(-1) === 0) {
+          state.wastePackets.pop();
+          state.wasteCollapsed = true;
+        }
       } else if (source.zone === "foundation") {
         state.foundations[source.index].pop();
       } else if (source.zone === "tableau") {
@@ -525,6 +557,24 @@
     return false;
   }
 
+  function quickAutoMove(source) {
+    if (tryQuickFoundation(source)) return true;
+    const cards = getSourceCards(source);
+    const index = state.tableau.findIndex((pile, i) =>
+      !(source.zone === "tableau" && source.index === i) &&
+      canMoveToTableau(cards, i));
+    if (index >= 0) return executeMove(source, {zone:"tableau", index});
+    state.selected = null;
+    setStatus("No valid destination for this card.");
+    renderBoard();
+    const blocked = cards[0] && document.querySelector('[data-id="' + cards[0].id + '"]');
+    if (blocked) {
+      buzz([30, 50, 30]);
+      if (!reduceMotion.matches) blocked.animate([0,-6,5,-4,3,0].map(x=>({translate:x+"px"})),280);
+    }
+    return false;
+  }
+
   function undoMove() {
     if (state.undoStack.length === 0) {
       setStatus("No moves to undo.");
@@ -542,6 +592,59 @@
     }
     setStatus("Previous move undone.");
     renderAll();
+  }
+
+  // A move is left when something can still change the table; shuffling cards back and forth does not count.
+  // shortcut: a card taken back from a foundation is only followed one card deep.
+  function hasMove() {
+    if (state.stock.length > 0) return true;
+    const drawable = state.waste.length ? [state.waste[state.waste.length - 1]] : [];
+    for (let i = 2; i < state.waste.length; i += 3) drawable.push(state.waste[i]);
+    const fits = card => state.foundations.some((_, f) => canMoveToFoundation(card, f));
+    if (drawable.some(card => fits(card) || state.tableau.some((_, d) => canMoveToTableau([card], d)))) return true;
+
+    const runs = []; // leads that would be worth placing on a card taken back from a foundation
+    for (let col = 0; col < 7; col += 1) {
+      const pile = state.tableau[col];
+      if (!pile.length) continue;
+      const first = pile.findIndex(c => c.faceUp);
+      if (!pile[pile.length - 1].faceUp || fits(pile[pile.length - 1])) return true;
+      runs.push(pile[first]);
+      for (let i = first; i < pile.length; i += 1) {
+        // A whole run frees a card or a column; part of a run only helps if the card under it can go up.
+        if (i > first && !fits(pile[i - 1])) continue;
+        if (i === 0 && pile[0].rank === 13) continue;
+        if (state.tableau.some((_, d) => d !== col && canMoveToTableau(pile.slice(i), d))) return true;
+      }
+    }
+
+    return state.foundations.some(pile => {
+      const top = pile[pile.length - 1];
+      return top && state.tableau.some((_, d) => canMoveToTableau([top], d)) &&
+        [...drawable, ...runs].some(c => c.color !== top.color && c.rank === top.rank - 1);
+    });
+  }
+
+  let gameOverShown = false;
+  function checkGameOver() {
+    const dialog = document.getElementById("game-over");
+    const checked = state.waste.length === 0 ||
+      (state.checkedDeck !== null && state.checkedDeck === state.waste.map(card => card.id).join(","));
+    if (state.won || !checked || hasMove()) {
+      gameOverShown = false;
+      if (dialog.open) dialog.close();
+      return;
+    }
+    if (gameOverShown) return; // once dismissed, stay out of the way until the table can move again
+    gameOverShown = true;
+    setTimeout(() => {
+      if (state.won || state.stock.length ||
+        (state.waste.length && state.checkedDeck !== state.waste.map(card => card.id).join(",")) ||
+        hasMove() || dialog.open) return;
+      buzz([60, 80, 120]);
+      dialog.returnValue = "";
+      dialog.showModal();
+    }, 900); // let the last card land first
   }
 
   function findHint() {
@@ -610,7 +713,7 @@
       }
     }
 
-    // 5. Stock draw or recycle
+    // 5. Stock draw
     if (state.stock.length > 0) {
       return {
         source: { zone: "stock", index: 0 },
@@ -622,10 +725,9 @@
       return {
         source: { zone: "stock", index: 0 },
         target: { zone: "stock", index: 0 },
-        text: "Hint: Recycle the waste into the stock."
+        text: "Hint: Return the waste to the stock."
       };
     }
-
     return null;
   }
 
@@ -668,9 +770,7 @@
 
     if (state.selected) {
       if (isSameSource(state.selected, source)) {
-        state.selected = null;
-        setStatus("Card deselected.");
-        refreshSelection();
+        quickAutoMove(source);
         return;
       }
       if (source.zone === "foundation") {
@@ -835,32 +935,6 @@
       }
       if (!card.faceUp) return;
 
-      const now = Date.now();
-      const isDoubleTap =
-        state.lastTap?.id === card.id &&
-        now - state.lastTap.time < 340 &&
-        isSameSource(state.lastTap.source, source);
-      state.lastTap = { time: now, source, id: card.id };
-
-      if (isDoubleTap && !state.helpOpen && !state.won) {
-        state.lastTap = null;
-        if (tryQuickFoundation(source)) return;
-        const cards = getSourceCards(source);
-        const index = state.tableau.findIndex((pile, i) =>
-          !(source.zone === "tableau" && source.index === i) &&
-          canMoveToTableau(cards, i));
-        if (index >= 0) return executeMove(source, {zone:"tableau", index});
-        state.selected = null;
-        setStatus("No valid destination for this card.");
-        renderBoard();
-        const blocked = document.querySelector('[data-id="' + card.id + '"]');
-        if (blocked) {
-          buzz([30, 50, 30]);
-          if (!reduceMotion.matches) blocked.animate([0,-6,5,-4,3,0].map(x=>({translate:x+"px"})),280);
-        }
-        state.lastTap = null;
-        return;
-      }
       handleCardOrPileClick(source);
     });
 
@@ -917,6 +991,8 @@
   // Sizing rule: the longest possible column (6 closed cards + K to A) always fits the board height.
   // Spacing is a fixed share of the card width, so only the card size changes with the window.
   const RATIO = .68, UP = .4, DOWN = .12;
+  const WASTE_FIRST_LEFT = -100;
+  const WASTE_FAN_STEP = 46;
   function fitTable() {
     const board = document.getElementById("board");
     const height = board.clientHeight - parseFloat(getComputedStyle(board).rowGap);
@@ -957,13 +1033,15 @@
 
     if (wasteEl) {
       wasteEl.innerHTML = "";
-      const visibleWaste = state.waste.slice(-3);
+      const visibleWaste = state.wasteCollapsed
+        ? state.waste.slice(-1)
+        : state.waste.slice(-state.wastePackets.at(-1) || state.waste.length || 1);
       visibleWaste.forEach((card, idx) => {
         const isTop = idx === visibleWaste.length - 1;
         const actualIndex = state.waste.length - visibleWaste.length + idx;
         const source = { zone: "waste", index: 0, cardIndex: actualIndex };
         const el = createCardElement(card, source, isTop, 0);
-        el.style.left = ((idx - visibleWaste.length + 1) * 46) + "%";
+        el.style.left = `${WASTE_FIRST_LEFT + idx * WASTE_FAN_STEP}%`;
         if (!isTop) {
           el.classList.add("is-waste-under");
           el.tabIndex = -1;
@@ -1062,7 +1140,6 @@
   }
 
   function renderAll() {
-    state.lastTap = null;
     const before = new Map();
     if (!reduceMotion.matches) {
       document.querySelectorAll(".card[data-id]").forEach(el =>
@@ -1075,6 +1152,7 @@
     renderStats();
     renderBoard();
     saveGame();
+    checkGameOver();
     if (!before.size) return;
     if (recycled) return flyWasteToStock(before);
 
@@ -1107,7 +1185,8 @@
     }
     wasteEl.prepend(...ghosts);
     ghosts.forEach(ghost => {
-      ghost.animate([{transform:"none"}, {transform:`translateX(${-92 - parseFloat(ghost.style.left)}%)`}],
+      ghost.classList.remove("is-selected", "is-hint");
+      ghost.animate([{left:ghost.style.left}, {left:`${WASTE_FIRST_LEFT}%`}],
         {duration:240, easing:"cubic-bezier(.4,0,.2,1)", fill:"forwards"});
       setTimeout(() => ghost.remove(), 800);
     });
@@ -1229,6 +1308,12 @@
     });
     confirmDeal.addEventListener("close", () => {
       if (confirmDeal.returnValue === "deal") redeal();
+    });
+
+    const gameOver = document.getElementById("game-over");
+    gameOver.addEventListener("close", () => {
+      if (gameOver.returnValue === "deal") redeal();
+      if (gameOver.returnValue === "undo") undoMove();
     });
 
     const helpBtn = document.getElementById(IDS.helpBtn);

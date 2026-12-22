@@ -652,11 +652,11 @@ header{width:100%;max-width:max(320px,var(--table-w));margin-inline:auto}
 .stock-slot.is-refilling>.card:not(.is-flying),.stock-slot.is-refilling>.stock-count{visibility:hidden}
 
 /* Confirm before replacing the current game */
-#confirm-deal{width:min(340px,calc(100vw - 32px));margin:auto;text-align:center}
-#confirm-deal::backdrop{background:#030a08c2}
-#confirm-deal p{margin:10px 0 18px}
-#confirm-deal form{display:flex;gap:12px}
-#confirm-deal .btn{flex:1;justify-content:center;min-height:44px}
+#confirm-deal,#game-over{width:min(340px,calc(100vw - 32px));margin:auto;text-align:center}
+#confirm-deal::backdrop,#game-over::backdrop{background:#030a08c2}
+#confirm-deal p,#game-over p{margin:10px 0 18px}
+#confirm-deal form,#game-over form{display:flex;gap:12px}
+#confirm-deal .btn,#game-over .btn{flex:1;justify-content:center;min-height:44px}
 
 /* Empty stock: same look as the foundation slots */
 .pile-placeholder--recycle{font:700 8cqw/1 Arial;color:#fff7}

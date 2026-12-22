@@ -4,8 +4,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Solitaire — Classic Card Room</title>
-  <link rel="stylesheet" href="styles.css?v=33" />
-  <script src="game.js?v=25" defer></script>
+  <link rel="stylesheet" href="styles.css?v=34" />
+  <script src="game.js?v=27" defer></script>
 </head>
 <body>
   <div class="room-backdrop" aria-hidden="true"></div>
@@ -69,7 +69,7 @@
         <ul class="help-list">
           <li><strong>Goal:</strong> Build all four foundations by suit, from <strong>A</strong> to <strong>K</strong>.</li>
           <li><strong>Tableau:</strong> Build descending sequences in alternating colors. Only a <strong>K</strong> can fill an empty column.</li>
-          <li><strong>Stock:</strong> Draw up to three cards at a time. The cards fan out so you can preview the next two. Only the top card can be played. When the stock is empty, recycle the waste as often as needed.</li>
+          <li><strong>Stock:</strong> Draw up to three cards at a time. The cards fan out so you can preview the next two. Only the top card can be played. When the stock runs out, tap it to return the waste and draw again.</li>
           <li><strong>Controls:</strong> Tap a card, then its destination, or drag a sequence. Double-tap to move to a foundation or a valid column automatically. Each foundation card is worth 10 points.</li>
           <li><strong>Keyboard:</strong> Press <strong>Esc</strong> to deselect or close a dialog.</li>
         </ul>
@@ -82,6 +82,15 @@
     <p>Your current game will be lost.</p>
     <form method="dialog">
       <button class="btn btn-ghost" autofocus>Keep playing</button>
+      <button class="btn btn-gold" value="deal">New deal</button>
+    </form>
+  </dialog>
+
+  <dialog id="game-over" class="modal-card" aria-labelledby="over-title">
+    <h2 id="over-title" class="modal-title">Game over</h2>
+    <p>No moves left.</p>
+    <form method="dialog">
+      <button class="btn btn-ghost" value="undo" autofocus>Undo</button>
       <button class="btn btn-gold" value="deal">New deal</button>
     </form>
   </dialog>
