@@ -1,0 +1,709 @@
+:root {
+  --felt-deep: #0b2b20;
+  --felt-mid: #113c2d;
+  --felt-light: #174f3b;
+  --gold-bright: #e6c675;
+  --gold-line: rgba(214, 179, 106, 0.58);
+  --gold-dim: rgba(214, 179, 106, 0.28);
+  --ivory: #fbf6ea;
+  --ivory-shade: #efe5cf;
+  --ink-black: #181a1f;
+  --ink-red: #9f1d28;
+  --back-navy: #12223d;
+  --back-navy-deep: #0a1426;
+  --text-cream: #f4ebd6;
+  --text-muted: rgba(244, 235, 214, 0.72);
+  --danger: #d9534f;
+  --board-gap: clamp(6px, 1.4vw, 16px);
+  --card-radius: clamp(6px, 1vw, 11px);
+  --serif: "Georgia", "Times New Roman", "Palatino Linotype", serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  overflow-x: hidden;
+  background-color: var(--felt-deep);
+  color: var(--text-cream);
+  font-family: var(--sans);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.room-backdrop {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.app-shell {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: clamp(10px, 2vw, 22px) clamp(8px, 2vw, 20px) 36px;
+}
+
+/* Top Bar */
+.top-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(10, 34, 25, 0.88), rgba(7, 24, 18, 0.92));
+  border: 1px solid var(--gold-dim);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(230, 198, 117, 0.16);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.brand-ornament {
+  color: var(--gold-bright);
+  font-size: clamp(1.15rem, 2.2vw, 1.5rem);
+  line-height: 1;
+}
+
+.brand-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(1.25rem, 2.5vw, 1.75rem);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--gold-bright);
+}
+
+.hud-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stat-pill {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(5, 19, 14, 0.72);
+  border: 1px solid var(--gold-dim);
+}
+
+.stat-label {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-muted);
+}
+
+.stat-value {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--text-cream);
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn, .btn-icon-only {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 9px;
+  border: 1px solid var(--gold-line);
+  font-family: var(--sans);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 120ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+
+.btn {
+  padding: 7px 12px;
+}
+
+.btn-ghost {
+  background: rgba(15, 51, 38, 0.78);
+  color: var(--text-cream);
+}
+
+.btn-ghost:hover {
+  background: rgba(25, 79, 59, 0.95);
+  border-color: var(--gold-bright);
+}
+
+.btn-gold {
+  background: linear-gradient(180deg, #e7c97c, #b99242);
+  color: #16130b;
+  border-color: #f3dc9e;
+}
+
+.btn-gold:hover {
+  filter: brightness(1.06);
+}
+
+.btn-icon-only {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  justify-content: center;
+  background: rgba(15, 51, 38, 0.78);
+  color: var(--gold-bright);
+  font-family: var(--serif);
+  font-size: 1rem;
+}
+
+.btn:active, .btn-icon-only:active {
+  transform: translateY(1px);
+}
+
+/* Status strip */
+.status-strip {
+  margin: 10px 2px 12px;
+  min-height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Board Layout */
+.board {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(16px, 3vw, 28px);
+}
+
+.top-row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--board-gap);
+  align-items: start;
+}
+
+.stock-waste-group {
+  grid-column: 1 / span 2;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--board-gap);
+}
+
+.foundations-group {
+  grid-column: 4 / span 4;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--board-gap);
+}
+
+.tableau-row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--board-gap);
+  align-items: start;
+}
+
+.pile-slot, .tableau-col {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 5 / 7;
+  border-radius: var(--card-radius);
+}
+
+.pile-slot {
+  background: rgba(5, 20, 15, 0.34);
+  border: 1.5px dashed var(--gold-dim);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.35);
+  padding: 0;
+  cursor: pointer;
+}
+
+.stock-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-style: solid;
+  border-color: var(--gold-line);
+}
+
+.stock-count {
+  position: relative;
+  z-index: 2;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(8, 22, 38, 0.86);
+  border: 1px solid var(--gold-bright);
+  color: var(--gold-bright);
+  font-size: clamp(0.75rem, 1.4vw, 0.95rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.foundation-slot::after {
+  content: attr(data-suit);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: clamp(1.2rem, 3.2vw, 2.2rem);
+  color: rgba(214, 179, 106, 0.22);
+  pointer-events: none;
+}
+
+.foundation-slot[data-suit="spades"]::after { content: "♠"; }
+.foundation-slot[data-suit="hearts"]::after { content: "♥"; }
+.foundation-slot[data-suit="clubs"]::after { content: "♣"; }
+.foundation-slot[data-suit="diamonds"]::after { content: "♦"; }
+
+.tableau-col {
+  padding-bottom: var(--pile-extra, 0px);
+  aspect-ratio: auto;
+}
+
+.tableau-col::before {
+  content: "";
+  display: block;
+  width: 100%;
+  aspect-ratio: 5 / 7;
+  border-radius: var(--card-radius);
+  border: 1px solid rgba(214, 179, 106, 0.16);
+  background: rgba(5, 20, 15, 0.22);
+}
+
+/* Cards */
+.card {
+  isolation: isolate;
+  position: absolute;
+  top: var(--stack-offset, 0px);
+  left: 0;
+  width: 100%;
+  aspect-ratio: 5 / 7;
+  padding: 0;
+  border-radius: var(--card-radius);
+  border: 1px solid rgba(24, 26, 31, 0.28);
+  background: linear-gradient(165deg, var(--ivory), var(--ivory-shade));
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  cursor: pointer;
+  text-align: left;
+  user-select: none;
+  transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
+}
+
+.pile-slot .card {
+  top: 0;
+}
+
+.card.is-red {
+  color: var(--ink-red);
+}
+
+.card.is-black {
+  color: var(--ink-black);
+}
+
+.card-corner {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+  gap: 1px;
+  padding: clamp(3px, 0.6vw, 7px);
+}
+
+.card-corner--top {
+  top: 0;
+  left: 0;
+}
+
+.card-corner--bottom {
+  bottom: 0;
+  right: 0;
+  transform: rotate(180deg);
+}
+
+.card-rank {
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: clamp(0.85rem, 2.2vw, 1.45rem);
+  letter-spacing: -0.03em;
+}
+
+.card-suit-small {
+  font-size: clamp(0.68rem, 1.5vw, 1rem);
+}
+
+.card-center-suit {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: clamp(1.6rem, 4.8vw, 3.3rem);
+  pointer-events: none;
+  opacity: 0.92;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+/* Midnight Blue Card Back with Gold Double Frame & Diamond Motif */
+.card.is-face-down {
+  border-color: var(--gold-line);
+  background: linear-gradient(155deg, #192d52, var(--back-navy-deep));
+  overflow: hidden;
+}
+
+.card-back {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(230, 198, 117, 0.16), transparent 64%),
+    repeating-linear-gradient(45deg, rgba(230, 198, 117, 0.08) 0 2px, transparent 2px 8px),
+    repeating-linear-gradient(-45deg, rgba(230, 198, 117, 0.08) 0 2px, transparent 2px 8px);
+}
+
+.card-back::before {
+  content: "";
+  position: absolute;
+  inset: clamp(4px, 0.7vw, 7px);
+  border: 1.5px solid var(--gold-bright);
+  border-radius: calc(var(--card-radius) - 3px);
+  box-shadow: inset 0 0 0 3px var(--back-navy), inset 0 0 0 4.2px var(--gold-line);
+  pointer-events: none;
+}
+
+.card-back::after {
+  content: "◆";
+  position: relative;
+  z-index: 1;
+  color: var(--gold-bright);
+  font-size: clamp(1rem, 2.5vw, 1.65rem);
+}
+
+/* Selection, Hint, Invalid Feedback */
+.card.is-selected {
+  transform: none;
+  z-index: 25;
+}
+
+.is-invalid {
+  animation: card-shake 360ms ease;
+}
+
+@keyframes card-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  50% { transform: translateX(6px); }
+  75% { transform: translateX(-4px); }
+}
+
+/* Toast */
+.feedback-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translate(-50%, 16px);
+  opacity: 0;
+  pointer-events: none;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: #000;
+  border: 0;
+  color: #fff;
+  font-size: 0.86rem;
+  transition: opacity 180ms ease, transform 180ms ease;
+  z-index: 60;
+  max-width: calc(100vw - 28px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.feedback-toast.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Modals */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(3, 10, 8, 0.76);
+  backdrop-filter: blur(3px);
+  z-index: 100;
+}
+
+.modal-backdrop.is-open {
+  display: flex;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 480px;
+  border-radius: 16px;
+  padding: 20px 22px;
+  background: linear-gradient(180deg, #103528, #092018);
+  border: 1px solid var(--gold-line);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+}
+
+.modal-card--win {
+  text-align: center;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.modal-title {
+  margin: 0;
+  font-family: var(--serif);
+  color: var(--gold-bright);
+  font-size: 1.35rem;
+}
+
+.help-list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 9px;
+  line-height: 1.45;
+  color: var(--text-cream);
+  font-size: 0.92rem;
+}
+
+.win-crest {
+  color: var(--gold-bright);
+  letter-spacing: 0.25em;
+  margin-bottom: 6px;
+  font-size: 1.1rem;
+}
+
+.win-summary {
+  margin: 10px 0 18px;
+  color: var(--text-cream);
+}
+
+@media (max-width: 640px) {
+  .btn .btn-text {
+    display: none;
+  }
+  .btn {
+    padding: 7px 9px;
+  }
+  .card-center-suit {
+    font-size: clamp(1.2rem, 5.2vw, 1.9rem);
+  }
+}
+
+.stock-slot .stock-count {position:absolute; bottom:5%; right:5%; z-index:3}
+.foundation-slot::after {display:none}
+.foundation-glyph,.pile-placeholder {position:absolute;inset:0;display:grid;place-items:center;color:#dabb7288;font-size:clamp(22px,5vw,48px)}
+.card-corner {flex-direction:row;gap:2px;align-items:center;padding:3px 5px}
+.card {font-family:var(--serif)}
+@media(max-width:640px){
+.card-corner {padding:2px;gap:0}
+.card-suit-small {font-size:10px}
+.card-rank {font-size:clamp(11px,3vw,16px)}
+.stock-count {padding:2px 4px}
+}
+
+/* Felt table */
+body {--felt:#039520;--shade:#003e0a;background:var(--felt);color:white;font-family:Arial,sans-serif}
+body[data-theme=blue]{--felt:#0878ab;--shade:#04294d}
+body[data-theme=purple]{--felt:#7445ae;--shade:#25114b}
+.room-backdrop{background:radial-gradient(ellipse at 50% 45%,var(--felt),color-mix(in srgb,var(--felt) 55%,var(--shade)))}
+.app-shell{display:flex;flex-direction:column;max-width: min(960px,110svh);min-height:100svh;padding: max(12px,env(safe-area-inset-top)) 1% max(20px,env(safe-area-inset-bottom));margin:auto}
+header{padding:0 1.5%}
+nav,footer,.stats{display:flex;align-items:center;justify-content:space-between}
+nav{position:relative}
+nav button,footer button{color:white;background:none;border:none;cursor:pointer;font:600 15px Arial;min-width:44px;min-height:44px;padding:0}
+nav button:first-child{margin-right:auto;text-align:left}
+svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+#score{position:absolute;left:50%;transform:translateX(-50%);font-size:26px}
+.stats{font-size:clamp(13px,3.5vw,17px);font-weight:bold;color:#fffa;margin:clamp(8px,2vh,20px) 0 clamp(15px,3vh,26px);text-align:center}
+.stats div:first-child{text-align:left}.stats div:last-child{text-align:right}
+.stats b{display:block;margin-top:4px;color:white;font-size:1.2em;font-variant-numeric:tabular-nums}
+.stats svg{width:1em;height:1em;vertical-align:-.08em}
+.board{display:flex;flex-direction:column;gap:clamp(20px,6.9vw,45px);padding:0}
+.top-row,.tableau-row{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1%;width:100%}
+.stock-waste-group,.foundations-group{display:contents}
+#stock-pile{grid-column:7;grid-row:1}
+#waste-pile{grid-column:6;grid-row:1}
+.pile-slot,.tableau-col,.card{--card-radius:1.45cqw}
+.board{container-type:inline-size}
+.pile-slot,.tableau-col:before,.card{aspect-ratio: .68;border:0;background:none;box-shadow:none}
+.foundation-slot,.stock-slot:not(:has(.card)){outline:clamp(2px,.45cqw,4px) solid #fff7;outline-offset:-2px}
+.foundation-glyph{font:700 3.1cqw Arial;align-items:end;padding-bottom:.6cqw;color:#fffa}
+.foundation-glyph:before{content:'A';position:absolute;top:46%;left:50%;transform:translate(-50%,-50%);font-size:8cqw;color:#fff7}
+.tableau-col:before{border:1px solid #ffffff24}
+.card{color:black;background:linear-gradient(white 25%,#eee 77%,#ddd);box-shadow:0 1px 4px #0008,inset 0 0 0 .55cqw #ffffff80;font-family:Arial,sans-serif;touch-action:manipulation}
+.card.is-red{color:#ed0c13}.card.is-black{color:#08080a}
+.card-corner--bottom{display:none}
+.card-corner--top{top:0;left:0;width:100%;height:33%;justify-content:space-between;padding:0 .75cqw;gap:0}
+.card-rank{font:600 5.45cqw/1 Arial;letter-spacing:-.32cqw}
+.card-suit-small,.card-center-suit{font:normal 5cqw/1 "Times New Roman",serif}
+.card-center-suit{font-size:10.8cqw;top:68%;left:50%;transform:translate(-50%,-50%)}
+.card-back{position:absolute;inset:.52cqw;border:0;border-radius:1cqw;background:repeating-linear-gradient(50deg,#0395ff 0 .14cqw,transparent .15cqw .95cqw),repeating-linear-gradient(-50deg,#0395ff 0 .14cqw,transparent .15cqw .95cqw),linear-gradient(#0061bd,#002c74)}
+.card-back:after,.card-back:before{display:none}
+/* Deck edge: equal white layers split by 1px lines, on whole pixels. */
+.stock-slot:has(.card){--s:max(3px,round(.55cqw,1px));box-shadow:0 1px #999,0 var(--s) white,0 calc(var(--s) + 1px) #999,0 calc(2*var(--s)) white,0 calc(2*var(--s) + 1px) #999,0 calc(2*var(--s) + 3px) 6px #000a}
+.stock-slot .card{box-shadow:inset 0 0 0 .55cqw #ffffff80}
+.stock-slot .stock-count{font-size:clamp(10px,2cqw,14px);background:#00316c;color:white;border:none;padding:1px 4px}
+.card:focus-visible{outline:none}
+/* Selected and hinted cards: a crisp yellow outline, no glow. */
+.card.is-selected,.card.is-hint,.is-hint-target .card:last-child,.is-hint-target:not(:has(.card)):before,.pile-slot.is-hint>.card,.pile-slot.is-hint:not(:has(.card)){outline:3px solid #ffde57;outline-offset:-2px}
+/* Drop targets and keyboard focus: a deeper shadow only. */
+.card:focus-visible,.is-drop-target .card:last-child,.foundation-slot.is-drop-target,.is-drop-target:not(:has(.card)):before{box-shadow:0 4px 14px 3px #000b}
+/* Selected cards lift off the table; .8cqw keeps the rank above them readable. */
+.card.is-selected{transform:translateY(-.8cqw);box-shadow:0 1.6cqw 2.2cqw -.2cqw #000a}
+footer{margin-top:auto;justify-content:center;gap:clamp(45px,15vw,120px)}
+footer button:disabled{opacity:.55;cursor:default}
+footer button:active svg,nav button:active{transform:scale(.93)}
+.modal-card{color:var(--text-cream)}
+.card-center-suit{right:auto;bottom:auto;width:100%;height:65%}.card.is-face-down{background:white}.card.is-selected{z-index:auto}
+
+/* Keep the card contents fixed when the native button is pressed. */
+.card, .card:active, .card:focus, .card.is-selected, .card.is-hint {
+  appearance: none;
+  -webkit-appearance: none;
+  display: block;
+  padding: 0;
+  border: 0;
+}
+.card::-moz-focus-inner { border: 0; padding: 0; }
+.card-corner--top {
+  display: block;
+  inset: 0 0 auto;
+  height: 33%;
+  padding: 0;
+}
+.card-corner--top .card-rank {
+  position: absolute;
+  top: .7cqw;
+  left: .75cqw;
+}
+.card-corner--top .card-suit-small {
+  position: absolute;
+  top: .7cqw;
+  right: .75cqw;
+}
+.card-center-suit {
+  display: block;
+  inset: 43% 0 auto;
+  width: 100%;
+  height: auto;
+  line-height: 1;
+  text-align: center;
+  transform: none;
+}
+
+#waste-pile .is-waste-under { opacity: 1; transform: none; }
+
+/* Portrait: phone and iPad. One column, the table takes the free height. */
+.app-shell{height:max(100svh,600px);min-height:0;max-width:min(960px,90svh)}
+.board{flex:1 0 auto;min-height:330px;height:0;width:100%;max-width:var(--table-w);margin-inline:auto}
+header{width:100%;max-width:max(320px,var(--table-w));margin-inline:auto}
+.feedback-toast{bottom:112px}
+
+/* Landscape: Mac, iPad and phone. Info left, table centre, actions right. */
+@media(min-aspect-ratio:6/5){
+  .app-shell{height:max(100svh,376px);display:grid;grid-template:minmax(330px,1fr) auto/132px minmax(0,var(--table-w)) 132px;justify-content:center;
+    column-gap:clamp(10px,2vw,28px);max-width:none;padding:clamp(8px,2.4svh,24px) 10px clamp(6px,1.4svh,14px)}
+  header{grid-area:1/1;padding:0;display:flex;flex-direction:column;gap:clamp(8px,4svh,36px)}
+  nav{flex-wrap:wrap;justify-content:center}
+  nav button:first-child{margin:0;text-align:center}
+  #score{position:static;transform:none;order:-1;width:100%;text-align:center;font-size:clamp(24px,5svh,40px)}
+  .stats{flex-direction:column;gap:clamp(6px,2.6svh,24px);margin:0}
+  .stats div,.stats div:first-child,.stats div:last-child{text-align:center}
+  .feedback-toast{bottom:10px}
+  .board{grid-area:1/2;height:auto;gap:clamp(10px,3.4svh,34px)}
+  footer{grid-area:1/3;margin:0;flex-direction:column;gap:clamp(12px,4svh,36px)}
+}
+@media(min-aspect-ratio:6/5) and (max-height:520px){
+  .stats{display:grid;grid-template-columns:1fr 1fr;width:100%;font-size:12px}
+}
+
+/* While the waste flies back, the deck underneath is not there yet. */
+.stock-slot.is-refilling:has(.card){box-shadow:none}
+.stock-slot.is-refilling>.card:not(.is-flying),.stock-slot.is-refilling>.stock-count{visibility:hidden}
+
+/* Confirm before replacing the current game */
+#confirm-deal{width:min(340px,calc(100vw - 32px));margin:auto;text-align:center}
+#confirm-deal::backdrop{background:#030a08c2}
+#confirm-deal p{margin:10px 0 18px}
+#confirm-deal form{display:flex;gap:12px}
+#confirm-deal .btn{flex:1;justify-content:center;min-height:44px}
+
+/* Empty stock: same look as the foundation slots */
+.pile-placeholder--recycle{font:700 8cqw/1 Arial;color:#fff7}
+.stock-slot:not(:has(.card)) .stock-count{display:none}
+
+/* Corners sized to stay fully visible at the fixed card spacing (UP in game.js). */
+.card-rank{font-size:4.6cqw}
+.card-suit-small{font-size:4.4cqw}
+.card-corner--top .card-rank,.card-corner--top .card-suit-small{top:.5cqw}
+
+/* Squarish window and iPad portrait: height is the limit, so info and actions take one slim row each. */
+@media(min-aspect-ratio:3/5) and (max-aspect-ratio:1199/1000) and (min-width:520px){
+  .app-shell{height:max(100svh,480px);display:grid;grid-template:auto minmax(330px,1fr) auto/auto minmax(0,1fr) auto;
+    gap:10px 12px;max-width:calc(max(520px,var(--table-w)) + 24px);padding:10px 12px}
+  header{grid-area:1/1/2/-1;max-width:none;padding:0;display:flex;align-items:center;gap:8px}
+  nav{display:contents}
+  nav button:first-child{margin:0}
+  #score{position:static;transform:none;min-width:44px;text-align:center}
+  .stats{flex:1;justify-content:space-around;margin:0;font-size:13px;order:1}
+  .stats div,.stats div:first-child,.stats div:last-child{text-align:center}
+  .stats b{margin-top:2px}
+  #palette,#btn-help{order:2}
+  .board{grid-area:2/1/3/-1;height:auto;gap:clamp(10px,3.4svh,34px)}
+  footer{display:contents}
+  footer button{grid-row:3}
+  #btn-undo{grid-column:1}
+  #btn-hint{grid-column:3}
+  .feedback-toast{bottom:14px}
+}
+
+/* Mac (mouse or trackpad): Undo and Hint sit at the top. Touch keeps them within thumb reach. */
+@media(min-aspect-ratio:6/5) and (pointer:fine){
+  footer{flex-direction:row;justify-content:center;align-items:flex-start;gap:0}
+}
+@media(min-aspect-ratio:3/5) and (max-aspect-ratio:1199/1000) and (min-width:520px) and (pointer:fine){
+  .app-shell{grid-template-columns:minmax(0,1fr) auto auto;column-gap:8px}
+  header{grid-area:1/1}
+  footer button{grid-row:1}
+  #btn-undo{grid-column:2}
+  #btn-hint{grid-column:3}
+}
+
+/* Every button: icon with a short label under it */
+nav button,footer button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;line-height:14px}
+
+/* Messages are for screen readers only; nothing shows on the table. */
+#status-message{position:fixed;top:0;left:0;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+
+/* The dragged cards follow the pointer, so their old place is empty meanwhile. */
+.card.is-dragging{opacity:0}
