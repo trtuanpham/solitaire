@@ -1505,7 +1505,8 @@
     if (youtube) {
       platformAudioEnabled = youtube.system.isAudioEnabled();
       youtube.system.onAudioEnabledChange(enabled => {
-        platformAudioEnabled = enabled;
+        // Outside YouTube the SDK reports false on load, which would mute the web demo.
+        platformAudioEnabled = enabled || !youtube.IN_PLAYABLES_ENV;
         syncAudio();
       });
       youtube.system.onPause(pauseFromYouTube);

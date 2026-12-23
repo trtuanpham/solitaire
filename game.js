@@ -262,6 +262,76 @@
     if (!reduceMotion.matches) navigator.vibrate?.(pattern);
   }
 
+  const cardSounds = {
+    draw: {duration:.14, attack:.023, cutoff:2900, brush:.48, tap:.10},
+    deal: {duration:.082, attack:.012, cutoff:2100, brush:.27, tap:.27},
+    move: {duration:.10, attack:.008, cutoff:1550, brush:.17, tap:.48}
+  };
+  let audio, soundOutput, cardClips;
+  let soundEnabled = true;
+  try { soundEnabled = localStorage.getItem("solitaireSound") !== "off"; } catch {}
+
+  // Short bursts of filtered noise model the paper sliding and the card hitting felt.
+  function makeCardClip({duration, attack, cutoff, brush, tap}) {
+    const rate = audio.sampleRate;
+    const clip = audio.createBuffer(1, Math.ceil(duration * rate), rate);
+    const samples = clip.getChannelData(0);
+    const smoothing = 1 - Math.exp(-2 * Math.PI * cutoff / rate);
+    let paper = 0, felt = 0;
+    for (let i = 0; i < samples.length; i++) {
+      const t = i / rate;
+      const noise = Math.random() * 2 - 1;
+      paper += smoothing * (noise - paper);
+      felt += .08 * (noise - felt);
+      const slide = Math.min(1, t / attack) * Math.exp(-4 * t / duration);
+      const hitTime = t - attack;
+      const impact = hitTime < 0 ? 0 : Math.min(1, hitTime / .002) * Math.exp(-hitTime / .009);
+      const tail = Math.min(1, (duration - t) / .012);
+      samples[i] = ((noise - paper) * slide * brush + felt * impact * tap * 2) * tail;
+    }
+    return clip;
+  }
+
+  async function playSound(name, count = 1) {
+    if (!soundEnabled) return;
+    const status = document.getElementById("sound-status");
+    try {
+      if (!audio || audio.state === "closed") {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audio = new AudioContextClass();
+        soundOutput = audio.createGain();
+        soundOutput.connect(audio.destination);
+        cardClips = Object.fromEntries(Object.entries(cardSounds).map(([key, sound]) => [key, makeCardClip(sound)]));
+      }
+      if (audio.state !== "running") await audio.resume();
+      if (!soundEnabled) return;
+      status.textContent = "";
+      const effects = name === "test" ? ["draw", "deal", "deal", "deal", "move"] : Array(count).fill(name);
+      const offsets = name === "test" ? [0, .32, .40, .48, .76] : effects.map((_, i) => i * (name === "deal" ? .08 : .13));
+      const start = audio.currentTime + .015;
+      effects.forEach((effect, index) => {
+        const source = audio.createBufferSource();
+        source.buffer = cardClips[effect];
+        source.connect(soundOutput);
+        source.onended = () => source.disconnect();
+        source.start(start + offsets[index]);
+      });
+      if (name === "test") {
+        const probe = audio.createAnalyser();
+        soundOutput.connect(probe);
+        const samples = new Float32Array(probe.fftSize);
+        setTimeout(() => {
+          probe.getFloatTimeDomainData(samples);
+          soundOutput.disconnect(probe);
+          if (soundEnabled) status.textContent = samples.some(x => Math.abs(x) > .01)
+            ? "Audio signal detected" : "No signal. Try again.";
+        }, 80);
+      }
+    } catch {
+      status.textContent = "Audio unavailable. Try again.";
+    }
+  }
+
   function triggerInvalid(targetKey, message) {
     buzz([30, 50, 30]);
     state.selected = null; // otherwise the next tap retries the rejected card
@@ -423,6 +493,7 @@
       state.wasteCollapsed = false;
       state.moves += 1;
       buzz(drawn.flatMap(() => [8, 122])); // one tick per card, 130ms apart like the flip
+      playSound("draw", drawn.length);
       setStatus(`Drew ${drawn.length} cards. ${cardLabel(drawn[drawn.length - 1])} is playable.`);
     } else if (state.waste.length > 0) {
       state.stock = state.waste.slice().reverse().map(card => {
@@ -496,6 +567,7 @@
       state.invalidTarget = null;
       buzz(20);
       setStatus(`Moved ${cardLabel(moving[0])} to the foundation for ${SUIT_NAMES[SUITS[target.index]]}.`);
+      playSound("move");
       if (!checkWin()) {
         renderAll();
       }
@@ -537,6 +609,7 @@
       state.hint = null;
       state.invalidTarget = null;
       buzz(12);
+      playSound("move");
       setStatus(`Moved ${cardLabel(moving[0])} to column ${target.index + 1}.`);
       renderAll();
       return true;
@@ -581,6 +654,7 @@
       return;
     }
     const snap = state.undoStack.pop();
+    playSound("move");
     restoreSnapshot(snap);
     const winModal = document.getElementById(IDS.winModal);
     if (winModal) {
@@ -1194,6 +1268,7 @@
 
   // New deal: the old cards drop off the screen, the new ones appear in place.
   function redeal() {
+    playSound("deal", 7);
     if (reduceMotion.matches) return newDeal();
     const board = document.getElementById(IDS.board);
     const layer = document.createElement("div"); // card sizes use cqw, so it must be as wide as the board
@@ -1264,6 +1339,22 @@
   }
 
   function bindStaticControls() {
+    const soundButton = document.getElementById("btn-sound");
+    const updateSoundButton = () => {
+      soundButton.setAttribute("aria-pressed", String(soundEnabled));
+      document.getElementById("test-sound").disabled = !soundEnabled;
+      document.getElementById("sound-status").textContent = "";
+      soundButton.textContent = soundEnabled ? "Sound on" : "Sound off";
+    };
+    updateSoundButton();
+    document.getElementById("test-sound").addEventListener("click", () => playSound("test"));
+    soundButton.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      if (soundOutput) soundOutput.gain.value = soundEnabled ? 1 : 0;
+      try { localStorage.setItem("solitaireSound", soundEnabled ? "on" : "off"); } catch {}
+      updateSoundButton();
+      if (soundEnabled) playSound("test");
+    });
     addEventListener("resize", renderBoard);
     const stockEl = document.getElementById(IDS.stock);
     if (stockEl) {

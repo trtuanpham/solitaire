@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Solitaire — Classic Card Room</title>
   <link rel="stylesheet" href="styles.css?v=34" />
-  <script src="game.js?v=27" defer></script>
+  <script src="game.js?v=30" defer></script>
 </head>
 <body>
   <div class="room-backdrop" aria-hidden="true"></div>
@@ -73,6 +73,9 @@
           <li><strong>Controls:</strong> Tap a card, then its destination, or drag a sequence. Double-tap to move to a foundation or a valid column automatically. Each foundation card is worth 10 points.</li>
           <li><strong>Keyboard:</strong> Press <strong>Esc</strong> to deselect or close a dialog.</li>
         </ul>
+        <button id="btn-sound" type="button" class="btn btn-ghost" aria-label="Sound effects" aria-pressed="true">Sound on</button>
+        <button id="test-sound" type="button" class="btn btn-ghost">Test sound</button>
+        <output id="sound-status" aria-live="polite"></output>
       </div>
     </div>
   </div>
