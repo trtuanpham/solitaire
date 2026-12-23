@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solitaire — Classic Card Room</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://www.youtube.com/game_api/v1" defer></script>
+  <script src="game.js" defer></script>
+</head>
+<body>
+  <div class="room-backdrop" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <header>
+      <nav>
+        <button id="btn-new-deal" title="New deal" aria-label="New deal"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 3 8M3 4v7h7"/></svg>New</button>
+        <strong id="score" title="Score">0</strong>
+        <button id="palette" title="Change table color" aria-label="Change table color"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0 0 20c5 0-3-7 4-7 10 0 6-13-4-13Z"/><path stroke-width="3" d="M7 10h0m5-3h0m5 3h0"/></svg>Color</button>
+        <button id="btn-help" title="Help" aria-label="Help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 5 2l-2 2v1m0 3h0"/></svg>Help</button>
+      </nav>
+      <div class="stats">
+        <div>Deal<b id="deal">1</b></div><div>Time<b id="timer-display">00:00</b></div>
+        <div>Moves<b id="move-count">0</b></div><div>Best<b><svg viewBox="0 0 24 24"><path d="M6 3h12v6a6 6 0 0 1-12 0ZM6 5H2q0 7 5 6m11-6h4q0 7-5 6m-5 4v6m-5 0h10"/></svg> <span id="best">0</span></b></div>
+      </div>
+    </header>
+    <main id="board" class="board" aria-label="Klondike Solitaire board">
+      <section class="top-row" aria-label="Stock, waste and foundations">
+        <div class="stock-waste-group">
+          <div id="stock-pile" class="pile-slot stock-slot" aria-label="Stock">
+            <span id="stock-count" class="stock-count">24</span>
+          </div>
+          <div id="waste-pile" class="pile-slot waste-slot" aria-label="Waste"></div>
+        </div>
+
+        <div class="foundations-group" aria-label="Four foundations by suit">
+          <div id="foundation-0" class="pile-slot foundation-slot" data-suit="spades" aria-label="Spades foundation"></div>
+          <div id="foundation-1" class="pile-slot foundation-slot" data-suit="hearts" aria-label="Hearts foundation"></div>
+          <div id="foundation-2" class="pile-slot foundation-slot" data-suit="clubs" aria-label="Clubs foundation"></div>
+          <div id="foundation-3" class="pile-slot foundation-slot" data-suit="diamonds" aria-label="Diamonds foundation"></div>
+        </div>
+      </section>
+
+      <section class="tableau-row" aria-label="Seven tableau columns">
+        <div id="tableau-0" class="tableau-col" aria-label="Column 1"></div>
+        <div id="tableau-1" class="tableau-col" aria-label="Column 2"></div>
+        <div id="tableau-2" class="tableau-col" aria-label="Column 3"></div>
+        <div id="tableau-3" class="tableau-col" aria-label="Column 4"></div>
+        <div id="tableau-4" class="tableau-col" aria-label="Column 5"></div>
+        <div id="tableau-5" class="tableau-col" aria-label="Column 6"></div>
+        <div id="tableau-6" class="tableau-col" aria-label="Column 7"></div>
+      </section>
+    </main>
+    <p id="status-message" role="status"></p>
+    <footer>
+      <button id="btn-undo" title="Undo"><svg viewBox="0 0 24 24"><path d="M8 15 2.5 9.5 8 4M3 9.5h12a6 6 0 0 1 0 12h-4"/></svg>Undo</button>
+      <button id="btn-hint" title="Hint"><svg viewBox="0 0 24 24"><path d="M9 17c0-4-4-4-4-9a7 7 0 1 1 14 0c0 5-4 5-4 9Zm1 4h4"/></svg>Hint</button>
+    </footer>
+  </div>
+
+  <div id="feedback-toast" class="feedback-toast" role="status" aria-live="polite"></div>
+
+  <div id="help-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="help-title" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="help-title" class="modal-title">How to play Klondike Solitaire</h2>
+        <button id="btn-close-help" type="button" class="btn-icon-only" aria-label="Close help">✕</button>
+      </div>
+      <div class="modal-body">
+        <ul class="help-list">
+          <li><strong>Goal:</strong> Build all four foundations by suit, from <strong>A</strong> to <strong>K</strong>.</li>
+          <li><strong>Tableau:</strong> Build descending sequences in alternating colors. Only a <strong>K</strong> can fill an empty column.</li>
+          <li><strong>Stock:</strong> Draw up to three cards at a time. The cards fan out so you can preview the next two. Only the top card can be played. When the stock runs out, tap it to return the waste and draw again.</li>
+          <li><strong>Controls:</strong> Tap a card, then its destination, or drag a sequence. Double-tap to move to a foundation or a valid column automatically. Each foundation card is worth 10 points.</li>
+          <li><strong>Keyboard:</strong> Press <strong>Esc</strong> to deselect or close a dialog.</li>
+        </ul>
+        <button id="btn-sound" type="button" class="btn btn-ghost" aria-label="Sound effects" aria-pressed="true">Sound on</button>
+        <button id="test-sound" type="button" class="btn btn-ghost">Test sound</button>
+        <output id="sound-status" aria-live="polite"></output>
+      </div>
+    </div>
+  </div>
+
+  <dialog id="confirm-deal" class="modal-card" aria-labelledby="confirm-title">
+    <h2 id="confirm-title" class="modal-title">Start a new deal?</h2>
+    <p>Your current game will be lost.</p>
+    <form method="dialog">
+      <button class="btn btn-ghost" autofocus>Keep playing</button>
+      <button class="btn btn-gold" value="deal">New deal</button>
+    </form>
+  </dialog>
+
+  <dialog id="game-over" class="modal-card" aria-labelledby="over-title">
+    <h2 id="over-title" class="modal-title">Game over</h2>
+    <p>No moves left.</p>
+    <form method="dialog">
+      <button class="btn btn-ghost" value="undo" autofocus>Undo</button>
+      <button class="btn btn-gold" value="deal">New deal</button>
+    </form>
+  </dialog>
+
+  <div id="win-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="win-title" aria-hidden="true">
+    <div class="modal-card modal-card--win">
+      <div class="win-crest" aria-hidden="true">♠ ♥ ♣ ♦</div>
+      <h2 id="win-title" class="modal-title">You win!</h2>
+      <p id="win-summary" class="win-summary"></p>
+      <button id="btn-win-new-deal" type="button" class="btn btn-gold">New deal</button>
+    </div>
+  </div>
+</body>
+</html>
